@@ -1,0 +1,62 @@
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import useAuthStore from './store/authStore';
+import useThemeStore from './store/themeStore';
+import Navbar from './components/Navbar';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Upload from './pages/Upload';
+import SubtitleDetail from './pages/SubtitleDetail';
+import Profile from './pages/Profile';
+
+const PrivateRoute = ({ children }) => {
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  return isAuthenticated ? children : <Navigate to="/login" />;
+};
+
+function App() {
+  const initializeAuth = useAuthStore(state => state.initializeAuth);
+  const { isDark } = useThemeStore();
+
+  useEffect(() => {
+    initializeAuth();
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [initializeAuth, isDark]);
+
+  return (
+    <Router>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/subtitle/:id" element={<SubtitleDetail />} />
+          <Route 
+            path="/upload" 
+            element={
+              <PrivateRoute>
+                <Upload />
+              </PrivateRoute>
+            } 
+          />
+          <Route 
+            path="/profile" 
+            element={
+              <PrivateRoute>
+                <Profile />
+              </PrivateRoute>
+            } 
+          />
+        </Routes>
+      </div>
+    </Router>
+  );
+}
+
+export default App;

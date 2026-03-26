@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineSubz - Subtitle Sharing Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .dark .glass {
+            background: rgba(17, 24, 39, 0.7);
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .dark .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .loader {
+            border-top-color: #3b82f6;
+            -webkit-animation: spinner 1.5s linear infinite;
+            animation: spinner 1.5s linear infinite;
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .search-glow:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 glass border-b border-gray-200 dark:border-gray-700 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center space-x-2 cursor-pointer" onclick="showPage('home')">
+                    <svg class="h-8 w-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"></path>
+                    </svg>
+                    <span class="text-xl font-bold gradient-text">CineSubz</span>
+                </div>
+
+                <!-- Desktop Search -->
+                <div class="hidden md:flex flex-1 max-w-md mx-8">
+                    <div class="relative w-full group">
+                        <input type="text" id="searchInput" placeholder="Search movies, shows..." 
+                            class="w-full pl-10 pr-4 py-2 bg-gray-100 dark:bg-gray-800 border-transparent rounded-full focus:bg-white dark:focus:bg-gray-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 dark:focus:ring-primary-800 transition-all duration-300 outline-none search-glow"
+                            onkeyup="handleSearch(event)">
+                        <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 group-focus-within:text-primary-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Desktop Nav -->
+                <div class="hidden md:flex items-center space-x-6">
+                    <button onclick="showPage('home')" class="nav-link hover:text-primary-600 transition-colors">Home</button>
+                    <button onclick="filterType('movie')" class="nav-link hover:text-primary-600 transition-colors">Movies</button>
+                    <button onclick="filterType('tv-show')" class="nav-link hover:text-primary-600 transition-colors">TV Shows</button>
+                    
+                    <button onclick="toggleUploadModal()" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-full font-medium transition-all duration-300 transform hover:scale-105 flex items-center space-x-2 shadow-lg shadow-primary-600/30">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        <span>Upload</span>
+                    </button>
+
+                    <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" id="themeToggle">
+                        <svg class="h-5 w-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                        <svg class="h-5 w-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                        </svg>
+                    </button>
+
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                            <div class="h-8 w-8 rounded-full bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">JD</div>
+                        </button>
+                        <div class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-2xl py-2 hidden group-hover:block border border-gray-200 dark:border-gray-700 transform origin-top-right transition-all duration-200 z-50">
+                            <button onclick="showPage('profile')" class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Profile</button>
+                            <button onclick="showPage('admin')" class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-primary-600 transition-colors">Admin Panel</button>
+                            <hr class="my-2 border-gray-200 dark:border-gray-700">
+                            <button class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-red-600 transition-colors">Logout</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile menu button -->
+                <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
+            <div class="px-4 pt-2 pb-4 space-y-2">
+                <input type="text" placeholder="Search..." class="w-full px-4 py-2 bg-gray-100 dark:bg-gray-800 rounded-lg mb-4" onkeyup="handleSearch(event)">
+                <button onclick="showPage('home'); toggleMobileMenu()" class="block w-full text-left py-2 hover:text-primary-600">Home</button>
+                <button onclick="filterType('movie'); toggleMobileMenu()" class="block w-full text-left py-2 hover:text-primary-600">Movies</button>
+                <button onclick="filterType('tv-show'); toggleMobileMenu()" class="block w-full text-left py-2 hover:text-primary-600">TV Shows</button>
+                <button onclick="toggleUploadModal(); toggleMobileMenu()" class="block w-full text-left py-2 text-primary-600 font-medium">Upload Subtitle</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <div id="mainContent" class="pt-16">
+        
+        <!-- Home Page -->
+        <div id="homePage" class="page active">
+            <!-- Hero Section -->
+            <section class="relative overflow-hidden bg-gradient-to-br from-primary-900 via-purple-900 to-gray-900 text-white">
+                <div class="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'0.05\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20"></div>
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 relative z-10">
+                    <div class="text-center animate-slide-up">
+                        <h1 class="text-5xl md:text-7xl font-bold mb-6 leading-tight">
+                            Find Perfect <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Subtitles</span>
+                        </h1>
+                        <p class="text-xl md:text-2xl text-gray-300 mb-10 max-w-2xl mx-auto font-light">
+                            Download high-quality subtitles for movies and TV shows. Fast, free, and community-driven.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                            <button onclick="document.getElementById('trendingSection').scrollIntoView({behavior: 'smooth'})" 
+                                class="px-8 py-4 bg-white text-primary-900 rounded-full font-bold text-lg hover:bg-gray-100 transition-all duration-300 transform hover:scale-105 shadow-2xl">
+                                Explore Now
+                            </button>
+                            <button onclick="toggleUploadModal()" 
+                                class="px-8 py-4 bg-transparent border-2 border-white/30 text-white rounded-full font-bold text-lg hover:bg-white/10 transition-all duration-300 backdrop-blur-sm">
+                                Upload Subtitle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-gray-50 dark:from-gray-900 to-transparent"></div>
+            </section>
+
+            <!-- Stats Bar -->
+            <div class="bg-white dark:bg-gray-800 border-y border-gray-200 dark:border-gray-700">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+                        <div>
+                            <div class="text-3xl font-bold text-primary-600">50K+</div>
+                            <div class="text-sm text-gray-600 dark:text-gray-400 mt-1">Subtitles</div>
+                        </div>
+                        <div>
+                            <div class="text-3xl font-bold text-purple-600">10K+</div>
+                            <div class="text-sm text-gray-600 dark:text-gray-400 mt-1">Movies</div>
+                        </div>
+                        <div>
+                            <div class="text-3xl font-bold text-pink-600">5K+</div>
+                            <div class="text-sm text-gray-600 dark:text-gray-400 mt-1">TV Shows</div>
+                        </div>
+                        <div>
+                            <div class="text-3xl font-bold text-green-600">100+</div>
+                            <div class="text-sm text-gray-600 dark:text-gray-400 mt-1">Languages</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trending Section -->
+            <section id="trendingSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
+                            <svg class="h-6 w-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                            </svg>
+                        </div>
+                        <h2 class="text-3xl font-bold">Trending Now</h2>
+                    </div>
+                    <button onclick="filterType('trending')" class="text-primary-600 hover:text-primary-700 font-medium flex items-center space-x-1 group">
+                        <span>View All</span>
+                        <svg class="h-4 w-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6" id="trendingGrid">
+                    <!-- Populated by JS -->
+                </div>
+            </section>
+
+            <!-- Latest Uploads -->
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 bg-gray-100 dark:bg-gray-800/50">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                            <svg class="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <h2 class="text-3xl font-bold">Latest Uploads</h2>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="filterType('all')" class="filter-btn active px-4 py-2 rounded-full text-sm font-medium transition-all bg-primary-600 text-white" data-filter="all">All</button>
+                        <button onclick="filterType('movie')" class="filter-btn px-4 py-2 rounded-full text-sm font-medium transition-all bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600" data-filter="movie">Movies</button>
+                        <button onclick="filterType('tv-show')" class="filter-btn px-4 py-2 rounded-full text-sm font-medium transition-all bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600" data-filter="tv-show">TV Shows</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6" id="latestGrid">
+                    <!-- Populated by JS -->
+                </div>
+                <div class="text-center mt-12">
+                    <button onclick="loadMore()" id="loadMoreBtn" class="px-8 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-full font-medium hover:border-primary-500 hover:text-primary-600 transition-all duration-300 flex items-center space-x-2 mx-auto">
+                        <span>Load More</span>
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Features -->
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="text-center p-8 rounded-2xl bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                        <div class="w-16 h-16 mx-auto mb-6 bg-primary-100 dark:bg-primary-900/30 rounded-2xl flex items-center justify-center">
+                            <svg class="h-8 w-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Lightning Fast</h3>
+                        <p class="text-gray-600 dark:text-gray-400">Download subtitles in seconds with our optimized CDN delivery network.</p>
+                    </div>
+                    <div class="text-center p-8 rounded-2xl bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                        <div class="w-16 h-16 mx-auto mb-6 bg-purple-100 dark:bg-purple-900/30 rounded-2xl flex items-center justify-center">
+                            <svg class="h-8 w-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Community Driven</h3>
+                        <p class="text-gray-600 dark:text-gray-400">Join thousands of contributors sharing subtitles in 100+ languages.</p>
+                    </div>
+                    <div class="text-center p-8 rounded-2xl bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                        <div class="w-16 h-16 mx-auto mb-6 bg-green-100 dark:bg-green-900/30 rounded-2xl flex items-center justify-center">
+                            <svg class="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">100% Free</h3>
+                        <p class="text-gray-600 dark:text-gray-400">No registration required for downloads. Completely free forever.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Detail Page (Hidden by default) -->
+        <div id="detailPage" class="page hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <button onclick="showPage('home')" class="mb-6 flex items-center space-x-2 text-gray-600 dark:text-gray-400 hover:text-primary-600 transition-colors">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                    <span>Back to Browse</span>
+                </button>
+
+                <div class="grid lg:grid-cols-3 gap-8">
+                    <!-- Poster -->
+                    <div class="lg:col-span-1">
+                        <div class="aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl bg-gray-200 dark:bg-gray-700 relative group">
+                            <img id="detailPoster" src="" alt="" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-6">
+                                <button onclick="downloadSubtitle()" class="bg-primary-600 text-white px-6 py-3 rounded-full font-bold flex items-center space-x-2 hover:bg-primary-700 transition-colors shadow-lg">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                    </svg>
+                                    <span>Download Now</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div>
+                            <div class="flex items-center space-x-3 mb-2">
+                                <span id="detailType" class="px-3 py-1 bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 rounded-full text-sm font-medium"></span>
+                                <span id="detailYear" class="text-gray-600 dark:text-gray-400"></span>
+                                <span class="flex items-center text-yellow-500">
+                                    <svg class="h-5 w-5 fill-current" viewBox="0 0 20 20">
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                    </svg>
+                                    <span id="detailRating" class="ml-1 font-bold text-gray-900 dark:text-white"></span>
+                                </span>
+                            </div>
+                            <h1 id="detailTitle" class="text-4xl md:text-5xl font-bold mb-4"></h1>
+                            <p id="detailDesc" class="text-lg text-gray-600 dark:text-gray-300 leading-relaxed"></p>
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Language</div>
+                                <div id="detailLanguage" class="font-semibold text-lg"></div>
+                            </div>
+                            <div class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Downloads</div>
+                                <div id="detailDownloads" class="font-semibold text-lg"></div>
+                            </div>
+                            <div class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Uploader</div>
+                                <div id="detailUploader" class="font-semibold text-lg"></div>
+                            </div>
+                            <div class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">File Size</div>
+                                <div class="font-semibold text-lg">2.4 MB</div>
+                            </div>
+                        </div>
+
+                        <div class="flex space-x-4">
+                            <button onclick="downloadSubtitle()" class="flex-1 bg-primary-600 hover:bg-primary-700 text-white py-4 rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-primary-600/30 flex items-center justify-center space-x-2">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                                <span>Download Subtitle</span>
+                            </button>
+                            <button onclick="toggleFavorite()" class="px-6 py-4 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors border border-gray-300 dark:border-gray-600">
+                                <svg id="favIcon" class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Comments Section -->
+                        <div class="mt-12 pt-8 border-t border-gray-200 dark:border-gray-700">
+                            <h3 class="text-2xl font-bold mb-6">Comments & Reviews</h3>
+                            <div class="space-y-4" id="commentsList">
+                                <!-- Sample comments -->
+                                <div class="flex space-x-4 p-4 bg-white dark:bg-gray-800 rounded-xl">
+                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center text-white font-bold">AS</div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="font-semibold">Alex Smith</span>
+                                            <span class="text-sm text-gray-500">2 days ago</span>
+                                        </div>
+                                        <div class="flex text-yellow-500 mb-2">
+                                            ★★★★★
+                                        </div>
+                                        <p class="text-gray-600 dark:text-gray-300">Perfect sync with the 1080p version. Thanks for uploading!</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profilePage" class="page hidden">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden">
+                    <div class="h-32 bg-gradient-to-r from-primary-600 to-purple-600"></div>
+                    <div class="px-8 pb-8">
+                        <div class="relative flex justify-between items-end -mt-12 mb-6">
+                            <div class="w-24 h-24 rounded-full border-4 border-white dark:border-gray-800 bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg">JD</div>
+                            <button class="px-4 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">Edit Profile</button>
+                        </div>
+                        <h1 class="text-3xl font-bold mb-2">John Doe</h1>
+                        <p class="text-gray-600 dark:text-gray-400 mb-6">john.doe@example.com</p>
+                        
+                        <div class="grid grid-cols-3 gap-4 mb-8">
+                            <div class="text-center p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                <div class="text-2xl font-bold text-primary-600">24</div>
+                                <div class="text-sm text-gray-600 dark:text-gray-400">Uploads</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                <div class="text-2xl font-bold text-purple-600">1.2K</div>
+                                <div class="text-sm text-gray-600 dark:text-gray-400">Downloads</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                <div class="text-2xl font-bold text-pink-600">156</div>
+                                <div class="text-sm text-gray-600 dark:text-gray-400">Favorites</div>
+                            </div>
+                        </div>
+
+                        <h3 class="text-xl font-bold mb-4">Recent Uploads</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/30 rounded-xl">
+                                <div class="flex items-center space-x-4">
+                                    <div class="w-12 h-16 bg-gray-300 dark:bg-gray-600 rounded-lg"></div>
+                                    <div>
+                                        <div class="font-semibold">Dune: Part Two</div>
+                                        <div class="text-sm text-gray-600 dark:text-gray-400">English • 2 days ago</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <span class="text-sm text-gray-600 dark:text-gray-400">234 downloads</span>
+                                    <button class="text-red-600 hover:text-red-700">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Page -->
+        <div id="adminPage" class="page hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <h1 class="text-3xl font-bold mb-8">Admin Dashboard</h1>
+                
+                <div class="grid md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border-l-4 border-primary-500">
+                        <div class="text-gray-600 dark:text-gray-400 text-sm mb-1">Total Users</div>
+                        <div class="text-3xl font-bold">12,453</div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border-l-4 border-purple-500">
+                        <div class="text-gray-600 dark:text-gray-400 text-sm mb-1">Total Subtitles</div>
+                        <div class="text-3xl font-bold">45,231</div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border-l-4 border-yellow-500">
+                        <div class="text-gray-600 dark:text-gray-400 text-sm mb-1">Pending Approval</div>
+                        <div class="text-3xl font-bold">23</div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border-l-4 border-green-500">
+                        <div class="text-gray-600 dark:text-gray-400 text-sm mb-1">Downloads Today</div>
+                        <div class="text-3xl font-bold">8,942</div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
+                    <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                        <h2 class="text-xl font-bold">Recent Uploads (Pending Review)</h2>
+                        <div class="flex space-x-2">
+                            <button class="px-4 py-2 bg-green-100 dark:bg-green-900/30 text-green-700 rounded-lg text-sm font-medium hover:bg-green-200">Approve All</button>
+                        </div>
+                    </div>
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700" id="adminList">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div id="uploadModal" class="fixed inset-0 z-[60] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="toggleUploadModal()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-slide-up">
+                <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                    <h2 class="text-2xl font-bold">Upload Subtitle</h2>
+                    <button onclick="toggleUploadModal()" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <form onsubmit="handleUpload(event)" class="p-6 space-y-6">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Title *</label>
+                            <input type="text" required class="w-full px-4 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all" placeholder="Movie or show name">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Type *</label>
+                            <select class="w-full px-4 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all">
+                                <option value="movie">Movie</option>
+                                <option value="tv-show">TV Show</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Year *</label>
+                            <input type="number" required min="1900" max="2025" value="2024" class="w-full px-4 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Language *</label>
+                            <select class="w-full px-4 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all">
+                                <option>English</option>
+                                <option>Spanish</option>
+                                <option>French</option>
+                                <option>German</option>
+                                <option>Chinese</option>
+                                <option>Japanese</option>
+                                <option>Korean</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Description</label>
+                        <textarea rows="3" class="w-full px-4 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all" placeholder="Brief description, release info, etc."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Subtitle File * (.srt, .vtt, .ass)</label>
+                        <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-8 text-center hover:border-primary-500 transition-colors cursor-pointer bg-gray-50 dark:bg-gray-700/30">
+                            <input type="file" accept=".srt,.vtt,.ass,.ssa" class="hidden" id="subtitleFile" onchange="updateFileName(this)">
+                            <label for="subtitleFile" class="cursor-pointer block">
+                                <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                </svg>
+                                <span class="text-primary-600 font-medium">Click to upload</span>
+                                <span class="text-gray-500 block text-sm mt-1" id="fileName">or drag and drop</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" onclick="toggleUploadModal()" class="px-6 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">Cancel</button>
+                        <button type="submit" class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium flex items-center space-x-2">
+                            <span>Upload</span>
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 transform translate-y-20 opacity-0 transition-all duration-300 z-[70]">
+        <div class="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-6 py-3 rounded-lg shadow-2xl flex items-center space-x-3">
+            <svg class="h-5 w-5 text-green-400 dark:text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage" class="font-medium">Operation successful</span>
+        </div>
+    </div>
+
+    <script>
+        // Mock Data
+        const mockSubtitles = [
+            { id: 1, title: "Dune: Part Two", year: 2024, type: "movie", language: "English", downloads: 12543, rating: 4.8, uploader: "MovieFan99", desc: "Perfectly synced with the 4K HDR release. Includes forced subtitles for non-English parts.", poster: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 2, title: "Poor Things", year: 2023, type: "movie", language: "English", downloads: 8932, rating: 4.6, uploader: "Cinephile", desc: "Web-DL sync, corrected OCR errors.", poster: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 3, title: "The Last of Us", year: 2023, type: "tv-show", language: "English", downloads: 22105, rating: 4.9, uploader: "HBO_Watcher", desc: "All episodes Season 1, perfectly timed.", poster: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 4, title: "Oppenheimer", year: 2023, type: "movie", language: "English", downloads: 34201, rating: 4.7, uploader: "NolanFan", desc: "IMAX version sync, 4K UHD.", poster: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 5, title: "Severance", year: 2022, type: "tv-show", language: "English", downloads: 7654, rating: 4.8, uploader: "AppleTV_User", desc: "Season 1 complete, HiDive webrip.", poster: "https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 6, title: "Spider-Man: Across the Spider-Verse", year: 2023, type: "movie", language: "English", downloads: 18765, rating: 4.9, uploader: "MarvelFan", desc: "1080p BluRay sync.", poster: "https://images.unsplash.com/photo-1635805737707-575885ab0820?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 7, title: "The Bear", year: 2022, type: "tv-show", language: "English", downloads: 5432, rating: 4.5, uploader: "ChefLife", desc: "Season 1 & 2, FX network.", poster: "https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 8, title: "Killers of the Flower Moon", year: 2023, type: "movie", language: "English", downloads: 9876, rating: 4.4, uploader: "ScorseseFan", desc: "Apple TV+ version, 2160p.", poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 9, title: "Succession", year: 2023, type: "tv-show", language: "English", downloads: 11234, rating: 4.9, uploader: "HBO_Max", desc: "Complete series, all seasons.", poster: "https://images.unsplash.com/photo-1594909122849-11daa2a0cf2b?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 10, title: "Barbie", year: 2023, type: "movie", language: "English", downloads: 25678, rating: 4.3, uploader: "PinkWorld", desc: "Warner Bros WEB-DL.", poster: "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 11, title: "The Mandalorian", year: 2023, type: "tv-show", language: "English", downloads: 19876, rating: 4.7, uploader: "StarWarsFan", desc: "Season 3, Disney+ sync.", poster: "https://images.unsplash.com/photo-1601814933824-fd0b574dd592?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" },
+            { id: 12, title: "Everything Everywhere All At Once", year: 2022, type: "movie", language: "English", downloads: 15432, rating: 4.8, uploader: "A24_Fan", desc: "4K UHD BluRay, includes commentary.", poster: "https://images.unsplash.com/photo-1533488765986-dfa2a9939acd?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3" }
+        ];
+
+        let currentFilter = 'all';
+        let displayedCount = 6;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTrending();
+            renderLatest();
+            renderAdminList();
+            
+            // Check system theme preference
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+        });
+
+        // Render Functions
+        function renderTrending() {
+            const trending = [...mockSubtitles].sort((a, b) => b.downloads - a.downloads).slice(0, 6);
+            const container = document.getElementById('trendingGrid');
+            container.innerHTML = trending.map(sub => createCardHTML(sub)).join('');
+        }
+
+        function renderLatest() {
+            const filtered = currentFilter === 'all' 
+                ? mockSubtitles 
+                : mockSubtitles.filter(s => s.type === currentFilter);
+            const toShow = filtered.slice(0, displayedCount);
+            const container = document.getElementById('latestGrid');
+            container.innerHTML = toShow.map(sub => createCardHTML(sub)).join('');
+            
+            document.getElementById('loadMoreBtn').style.display = 
+                displayedCount >= filtered.length ? 'none' : 'flex';
+        }
+
+        function createCardHTML(sub) {
+            return `
+                <div class="card-hover bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden cursor-pointer group" onclick="showDetail(${sub.id})">
+                    <div class="aspect-[2/3] relative overflow-hidden bg-gray-200 dark:bg-gray-700">
+                        <img src="${sub.poster}" alt="${sub.title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-4">
+                            <button class="bg-primary-600 text-white px-4 py-2 rounded-full text-sm font-medium transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 flex items-center space-x-1">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                                <span>Download</span>
+                            </button>
+                        </div>
+                        <div class="absolute top-2 right-2 bg-black/60 backdrop-blur-sm text-white px-2 py-1 rounded-lg text-xs font-bold flex items-center">
+                            <svg class="h-3 w-3 text-yellow-400 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                            </svg>
+                            ${sub.rating}
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-gray-900 dark:text-white truncate mb-1" title="${sub.title}">${sub.title}</h3>
+                        <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+                            <span>${sub.year}</span>
+                            <span class="flex items-center">
+                                <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+                                </svg>
+                                ${sub.language}
+                            </span>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-gray-600 dark:text-gray-300">${sub.type === 'movie' ? 'Movie' : 'TV Show'}</span>
+                            <span class="text-xs text-gray-500">${sub.downloads.toLocaleString()} DL</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAdminList() {
+            const pending = mockSubtitles.slice(0, 3);
+            const container = document.getElementById('adminList');
+            container.innerHTML = pending.map(sub => `
+                <div class="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-16 bg-gray-200 dark:bg-gray-600 rounded-lg overflow-hidden">
+                            <img src="${sub.poster}" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <div class="font-semibold text-lg">${sub.title}</div>
+                            <div class="text-sm text-gray-600 dark:text-gray-400">${sub.year} • ${sub.language} • Uploaded by ${sub.uploader}</div>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="showToast('Subtitle approved')" class="p-2 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition-colors" title="Approve">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </button>
+                        <button onclick="showToast('Subtitle rejected')" class="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors" title="Reject">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Navigation
+        function showPage(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            
+            if (page === 'home') {
+                document.getElementById('homePage').classList.remove('hidden');
+                document.getElementById('homePage').classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (page === 'profile') {
+                document.getElementById('profilePage').classList.remove('hidden');
+            } else if (page === 'admin') {
+                document.getElementById('adminPage').classList.remove('hidden');
+            }
+        }
+
+        function showDetail(id) {
+            const sub = mockSubtitles.find(s => s.id === id);
+            if (!sub) return;
+
+            document.getElementById('detailPoster').src = sub.poster;
+            document.getElementById('detailTitle').textContent = sub.title;
+            document.getElementById('detailType').textContent = sub.type === 'movie' ? 'Movie' : 'TV Series';
+            document.getElementById('detailYear').textContent = sub.year;
+            document.getElementById('detailRating').textContent = sub.rating;
+            document.getElementById('detailDesc').textContent = sub.desc;
+            document.getElementById('detailLanguage').textContent = sub.language;
+            document.getElementById('detailDownloads').textContent = sub.downloads.toLocaleString();
+            document.getElementById('detailUploader').textContent = sub.uploader;
+
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            document.getElementById('detailPage').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Interactions
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        function toggleUploadModal() {
+            const modal = document.getElementById('uploadModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function updateFileName(input) {
+            const name = input.files[0]?.name || 'or drag and drop';
+            document.getElementById('fileName').textContent = name;
+        }
+
+        function handleUpload(e) {
+            e.preventDefault();
+            toggleUploadModal();
+            showToast('Subtitle uploaded successfully! Pending approval.');
+            setTimeout(() => {
+                mockSubtitles.unshift({
+                    id: Date.now(),
+                    title: e.target.querySelector('input[type="text"]').value,
+                    year: parseInt(e.target.querySelector('input[type="number"]').value),
+                    type: e.target.querySelector('select').value,
+                    language: e.target.querySelectorAll('select')[1].value,
+                    downloads: 0,
+                    rating: 0,
+                    uploader: "You",
+                    desc: e.target.querySelector('textarea').value || "No description provided",
+                    poster: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3"
+                });
+                renderLatest();
+            }, 500);
+        }
+
+        function filterType(type) {
+            currentFilter = type;
+            displayedCount = 6;
+            
+            // Update button states
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === type) {
+                    btn.classList.remove('bg-gray-200', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+                    btn.classList.add('bg-primary-600', 'text-white');
+                } else {
+                    btn.classList.add('bg-gray-200', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+                    btn.classList.remove('bg-primary-600', 'text-white');
+                }
+            });
+            
+            renderLatest();
+        }
+
+        function loadMore() {
+            displayedCount += 6;
+            renderLatest();
+        }
+
+        function handleSearch(e) {
+            if (e.key === 'Enter') {
+                const query = e.target.value.toLowerCase();
+                const filtered = mockSubtitles.filter(s => 
+                    s.title.toLowerCase().includes(query) ||
+                    s.language.toLowerCase().includes(query)
+                );
+                
+                document.getElementById('latestGrid').innerHTML = 
+                    filtered.length > 0 
+                        ? filtered.map(sub => createCardHTML(sub)).join('')
+                        : '<div class="col-span-full text-center py-12 text-gray-500">No results found</div>';
+                
+                document.getElementById('loadMoreBtn').style.display = 'none';
+                
+                // Scroll to results
+                document.getElementById('trendingSection').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function downloadSubtitle() {
+            showToast('Download started...');
+        }
+
+        function toggleFavorite() {
+            const icon = document.getElementById('favIcon');
+            if (icon.classList.contains('text-red-500')) {
+                icon.classList.remove('text-red-500', 'fill-current');
+                icon.classList.add('text-gray-400');
+                showToast('Removed from favorites');
+            } else {
+                icon.classList.add('text-red-500', 'fill-current');
+                icon.classList.remove('text-gray-400');
+                showToast('Added to favorites');
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('shadow-md');
+            } else {
+                nav.classList.remove('shadow-md');
+            }
+        });
+    </script>
+</body>
+</html>

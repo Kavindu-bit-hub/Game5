@@ -1,0 +1,14 @@
+{
+  "name": "cinesubz-clone",
+  "version": "1.0.0",
+  "description": "Subtitle sharing platform",
+  "scripts": {
+    "start": "node server/server.js",
+    "server": "nodemon server/server.js",
+    "client": "cd client && npm start",
+    "dev": "concurrently \"npm run server\" \"npm run client\""
+  },
+  "dependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

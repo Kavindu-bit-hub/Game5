@@ -1,0 +1,143 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Film, Search, Moon, Sun, User, LogOut, Menu, X, Upload } from 'lucide-react';
+import useAuthStore from '../store/authStore';
+import useThemeStore from '../store/themeStore';
+
+const Navbar = () => {
+  const { isAuthenticated, user, logout } = useAuthStore();
+  const { isDark, toggleTheme } = useThemeStore();
+  const navigate = useNavigate();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/?search=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  return (
+    <nav className="sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo */}
+          <Link to="/" className="flex items-center space-x-2">
+            <Film className="h-8 w-8 text-primary-600" />
+            <span className="text-xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent">
+              CineSubz
+            </span>
+          </Link>
+
+          {/* Desktop Search */}
+          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-lg mx-8">
+            <div className="relative w-full">
+              <input
+                type="text"
+                placeholder="Search movies, TV shows..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="input pl-10"
+              />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            </div>
+          </form>
+
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center space-x-4">
+            <Link to="/" className="nav-link">Home</Link>
+            <Link to="/?type=movie" className="nav-link">Movies</Link>
+            <Link to="/?type=tv-show" className="nav-link">TV Shows</Link>
+            
+            {isAuthenticated ? (
+              <>
+                <Link to="/upload" className="btn-primary flex items-center space-x-1">
+                  <Upload className="h-4 w-4" />
+                  <span>Upload</span>
+                </Link>
+                <div className="relative group">
+                  <button className="flex items-center space-x-2 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <User className="h-5 w-5" />
+                  </button>
+                  <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg py-2 hidden group-hover:block border border-gray-200 dark:border-gray-700">
+                    <Link to="/profile" className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">
+                      Profile
+                    </Link>
+                    {user?.role === 'admin' && (
+                      <Link to="/admin" className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-primary-600">
+                        Admin Panel
+                      </Link>
+                    )}
+                    <button
+                      onClick={handleLogout}
+                      className="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-red-600 flex items-center space-x-2"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <Link to="/login" className="btn-primary">Login</Link>
+            )}
+
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            >
+              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+          </div>
+
+          {/* Mobile menu button */}
+          <button
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className="md:hidden p-2"
+          >
+            {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Menu */}
+      {isMenuOpen && (
+        <div className="md:hidden bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
+          <div className="px-4 pt-2 pb-4 space-y-2">
+            <form onSubmit={handleSearch} className="mb-4">
+              <input
+                type="text"
+                placeholder="Search..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="input"
+              />
+            </form>
+            <Link to="/" className="block py-2" onClick={() => setIsMenuOpen(false)}>Home</Link>
+            <Link to="/?type=movie" className="block py-2" onClick={() => setIsMenuOpen(false)}>Movies</Link>
+            <Link to="/?type=tv-show" className="block py-2" onClick={() => setIsMenuOpen(false)}>TV Shows</Link>
+            {isAuthenticated ? (
+              <>
+                <Link to="/upload" className="block py-2" onClick={() => setIsMenuOpen(false)}>Upload</Link>
+                <Link to="/profile" className="block py-2" onClick={() => setIsMenuOpen(false)}>Profile</Link>
+                <button onClick={handleLogout} className="block py-2 text-red-600 w-full text-left">
+                  Logout
+                </button>
+              </>
+            ) : (
+              <Link to="/login" className="block py-2" onClick={() => setIsMenuOpen(false)}>Login</Link>
+            )}
+          </div>
+        </div>
+      )}
+    </nav>
+  );
+};
+
+export default Navbar;

@@ -1,0 +1,166 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { subtitleAPI } from '../services/api';
+import { Upload as UploadIcon, Loader } from 'lucide-react';
+
+const Upload = () => {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    title: '',
+    type: 'movie',
+    year: new Date().getFullYear(),
+    description: '',
+    language: 'English',
+    tags: ''
+  });
+  const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!file) {
+      setError('Please select a subtitle file');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+
+    try {
+      const data = new FormData();
+      Object.keys(formData).forEach(key => data.append(key, formData[key]));
+      data.append('subtitle', file);
+
+      await subtitleAPI.upload(data);
+      navigate('/');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Upload failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 px-4">
+      <div className="max-w-2xl mx-auto">
+        <h1 className="text-3xl font-bold mb-8 text-center">Upload Subtitle</h1>
+
+        <form onSubmit={handleSubmit} className="card p-6 space-y-6">
+          {error && (
+            <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm">
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium mb-2">Title *</label>
+              <input
+                type="text"
+                required
+                className="input"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Type *</label>
+              <select
+                className="input"
+                value={formData.type}
+                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+              >
+                <option value="movie">Movie</option>
+                <option value="tv-show">TV Show</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Year *</label>
+              <input
+                type="number"
+                required
+                min="1900"
+                max={new Date().getFullYear() + 1}
+                className="input"
+                value={formData.year}
+                onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) })}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Language *</label>
+              <select
+                className="input"
+                value={formData.language}
+                onChange={(e) => setFormData({ ...formData, language: e.target.value })}
+              >
+                <option>English</option>
+                <option>Spanish</option>
+                <option>French</option>
+                <option>German</option>
+                <option>Chinese</option>
+                <option>Japanese</option>
+                <option>Korean</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Description</label>
+            <textarea
+              rows={4}
+              className="input"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
+            <input
+              type="text"
+              className="input"
+              placeholder="action, drama, 1080p..."
+              value={formData.tags}
+              onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Subtitle File * (.srt, .vtt, .ass)</label>
+            <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-primary-500 transition-colors">
+              <input
+                type="file"
+                accept=".srt,.vtt,.ass,.ssa"
+                onChange={(e) => setFile(e.target.files[0])}
+                className="hidden"
+                id="subtitle-file"
+              />
+              <label htmlFor="subtitle-file" className="cursor-pointer block">
+                <UploadIcon className="mx-auto h-12 w-12 text-gray-400 mb-2" />
+                <span className="text-primary-600 font-medium">Click to upload</span>
+                <span className="text-gray-500 block text-sm mt-1">
+                  {file ? file.name : 'or drag and drop'}
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full btn-primary flex items-center justify-center space-x-2"
+          >
+            {loading ? <Loader className="h-5 w-5 animate-spin" /> : 'Upload Subtitle'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default Upload;
